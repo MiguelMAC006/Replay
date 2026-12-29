@@ -1,16 +1,21 @@
 name: CI/CD
 
 on:
+  push: # every branch
   pull_request:
-  push:
-    branches: [main]
 
 permissions:
   contents: read
 
+# A newer push to the same ref cancels the older run, except on main.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     services:
       postgres:
         image: postgres:17
@@ -36,19 +41,28 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: lts/*
+          node-version-file: .nvmrc
           cache: npm
-      - run: npm ci
-      - run: npm run lint
-      - run: npm run typecheck
-      - run: npm run migrate
-      - run: npm test
-      - run: npm run build
+      - name: Install
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Migrate
+        run: npm run migrate
+      - name: Test
+        run: npm test
+      - name: Build
+        run: npm run build
+      - name: Docker build
+        run: docker build -t replay:ci .
 
   deploy:
     needs: test
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     concurrency: production
     permissions:
       contents: read
