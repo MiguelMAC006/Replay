@@ -1,5 +1,6 @@
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
 import type pg from 'pg';
+import { ingestRoutes } from './routes/ingest.js';
 
 export type AppDeps = {
   pool: pg.Pool;
@@ -24,6 +25,8 @@ export const buildApp = ({ pool, logger = true }: AppDeps): FastifyInstance => {
     await pool.query('SELECT 1');
     return reply.send({ status: 'ok' });
   });
+
+  app.register(ingestRoutes, { pool });
 
   return app;
 };
