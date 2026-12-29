@@ -97,7 +97,7 @@ CREATE TABLE attempts (
 ### 6.1 Ingest: `POST /in/:endpointId`
 
 1. Unknown endpoint: `404`.
-2. Verify `X-Replay-Signature`, an HMAC-SHA256 of the raw body using the endpoint's secret. Compare in constant time. Invalid: `401`.
+2. Verify `X-Replay-Signature`, a lowercase hex-encoded HMAC-SHA256 of the raw body using the endpoint's secret. Compare in constant time. Invalid: `401`.
 3. Read the event ID from the body's `id` field. Missing or unreadable: `400`.
 4. Insert the event. On a repeat `(endpoint_id, external_id)`, return `200` with `{"duplicate": true}`.
 5. After the insert commits, add a queue job.
